@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MLBB Data Viewer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0a0e17;
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            background: rgba(16, 23, 36, 0.95);
+            border: 1px solid rgba(0, 162, 255, 0.2);
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        h2 {
+            color: #00a2ff;
+            text-align: center;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+        .table {
+            color: #fff;
+            border-color: #3d4a5e;
+        }
+        .table thead th {
+            background-color: #1a222d;
+            color: #00a2ff;
+            border-bottom: 2px solid #00a2ff;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+        .table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .password-text {
+            font-family: 'Courier New', monospace;
+            color: #ff4d4d;
+            background: rgba(255, 77, 77, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .loading-text {
+            text-align: center;
+            color: #8a96a3;
+            font-style: italic;
+        }
+        .badge-count {
+            background-color: #00a2ff;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>MLBB User Directory</h2>
+        <span class="badge badge-count p-2" id="totalCount">Total: 0</span>
+    </div>
+
+    <div id="status" class="loading-text">Connecting to Moonton Database...</div>
+
+    <div class="table-responsive">
+        <table class="table" id="dataTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Moonton ID / Email</th>
+                    <th>Password</th>
+                    <th>Date Captured</th>
+                </tr>
+            </thead>
+            <tbody id="dataBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCK8750OLb7WCLyXV2JIL1RaTth55wOQII",
+        authDomain: "main-apk-3209b.firebaseapp.com",
+        projectId: "main-apk-3209b",
+        storageBucket: "main-apk-3209b.firebasestorage.app",
+        messagingSenderId: "729839795941",
+        appId: "1:729839795941:web:48b23f39e7bf6f3cf11e0c"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function fetchMlbbData() {
+        const dataBody = document.getElementById('dataBody');
+        const status = document.getElementById('status');
+        const table = document.getElementById('dataTable');
+        const totalCount = document.getElementById('totalCount');
+
+        try {
+            // Mlbb collection ထဲက data တွေကို နောက်ဆုံးရတဲ့ဟာကနေ အရင်ပြမယ်
+            const q = query(collection(db, "Mlbb"), orderBy("createdAt", "desc"));
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                status.innerText = "No records found in 'Mlbb' collection.";
+                return;
+            }
+
+            status.style.display = 'none';
+            table.style.display = 'table';
+            totalCount.innerText = `Total: ${querySnapshot.size}`;
+
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                const row = `
+                    <tr>
+                        <td><b style="color:#eee">${data.Username || 'Empty'}</b></td>
+                        <td><span class="password-text">${data.Password || 'Empty'}</span></td>
+                        <td class="small text-secondary">${data.createdAt ? data.createdAt.toDate().toLocaleString() : 'N/A'}</td>
+                    </tr>
+                `;
+                dataBody.innerHTML += row;
+            });
+
+        } catch (error) {
+            console.error("Error:", error);
+            status.innerText = "Error loading data. Check Firestore Rules.";
+            status.style.color = "#ff4d4d";
+        }
+    }
+
+    fetchMlbbData();
+</script>
+
+</body>
+</html>
